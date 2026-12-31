@@ -1,0 +1,226 @@
+----- Project No 1 : Steps of log threat detector project ------
+
+1.Our Plan
+
+1.Setup and reading one log line (today)
+2.Reading a whole log file
+3.Counting failed logins per IP
+4.Adding the 10-minute rule
+5.Detecting unusual hours and saving alerts
+6.Dashboard, GitHub and CV
+
+step 1 : setup of vs code and python and their code
+
+step 2 : reading whole log file 
+
+step 3 : count fail logins of each ip 
+
+step 4 : 
+
+
+
+
+
+
+
+
+------ No. 1.code use ------
+
+line = "2026-12-03 02:00:00,admin,203.0.113.50,FAILED"
+
+parts = line.split(",")
+print(parts)
+
+time = parts[0]
+user = parts[1]
+print("time:",time)
+print("user:",user)
+
+ip = parts[2]
+status = parts[3]
+print("IP:", ip)
+print("Status:", status)
+
+if status == "FAILED":
+    print("Failed login from", ip)
+
+else:
+
+    print("successful login from",ip) 
+
+
+---- No.2 code use ------
+
+with open("logins.csv") as file:
+    for line in file:
+        parts = line.strip().split(",")
+        user = parts[1]
+        print(user)
+
+
+--- No.3 code use ------
+
+count = 0
+with open("logins.csv") as file:
+    for line in file:
+        parts = line.strip().split(",")
+        user = parts[1]
+        ip = parts[2]
+        status = parts[3]
+
+
+        if status == "FAILED":
+            print("failed login from",ip)
+            count = count+1
+
+        print("total failed:",count)
+
+
+--- No.4 code use ------ practice.py
+
+fails = {}
+
+ip = "10.0.0.1"
+fails[ip] = fails.get(ip, 0) + 1
+fails[ip] = fails.get(ip, 0) + 1
+print(fails)
+
+#fails.get(ip,0) it means give me this ip count or 0 if it isn't  
+#there yet then we add 1 so here is the output we will give count is 2 in output.
+
+this is it the code use for step3
+
+
+--- No.5 code use  ------practice.py
+
+from datetime import datetime, timedelta
+
+t1 = datetime.strptime("2026-12-03 02:00:00", "%Y-%m-%d %H:%M:%S")
+t2 = datetime.strptime("2026-12-03 02:01:00", "%Y-%m-%d %H:%M:%S")
+
+print(t2 - t1)
+print(t2 - t1 <= timedelta(minutes=10))
+
+note :strptime turns text into a real time, and timedelta is a length of time.
+
+
+
+---- No.6 code use in detector.py -----step 4 
+
+fails = {}
+with open("logins.csv") as file:
+    for line in file:
+        parts = line.strip().split(",")
+        ip = parts[2]
+        status = parts[3]
+
+
+        if status == "FAILED":
+            fails[ip] = fails.get(ip,0) + 1
+
+    for ip, total in fails.items():
+        print(ip, "->", total)
+        if(total>=3):
+            print("ALERT")
+
+note : it is showing alerts 
+
+---- No.7 code use in detector.py ---- step 4
+
+from datetime import datetime, timedelta
+
+fails = {}
+
+with open("logins.csv") as file:
+    for line in file:
+        parts = line.strip().split(",")
+        ip = parts[2]
+        status = parts[3]
+
+        if status == "FAILED":
+            time = datetime.strptime(parts[0], "%Y-%m-%d %H:%M:%S")
+
+            recent = []
+            for t in fails.get(ip, []):
+                if time - t <= timedelta(minutes=10):
+                    recent.append(t)
+
+            recent.append(time)
+            fails[ip] = recent
+
+            if len(recent) == 3:
+                print("ALERT: brute force from", ip)
+
+
+note :
+How it works
+
+parts[0] is the time, converted from text to a real time.
+fails.get(ip, []) gets that IP's earlier failure times, or an empty list.
+The inner loop keeps only those within 10 minutes of the new one.
+If 3 remain, it raises the alert.
+
+
+
+
+--- No.8 code use in practice.py -----
+
+with open("test.csv", "w") as out:
+    out.write("time,ip,alert\n")
+    out.write("02:05,10.0.0.1,Test\n")
+
+
+Note :
+
+"w" means write mode, and \n starts a new line. Open test.csv to see the result.
+
+
+--- No.9 code use in detector.py -----
+
+from datetime import datetime, timedelta
+
+fails = {}
+
+out = open("alerts.csv", "w")
+out.write("time,ip,alert\n")
+
+with open("logins.csv") as file:
+    for line in file:
+        parts = line.strip().split(",")
+        ip = parts[2]
+        status = parts[3]
+        time = datetime.strptime(parts[0], "%Y-%m-%d %H:%M:%S")
+
+        if status == "FAILED":
+            recent = []
+            for t in fails.get(ip, []):
+                if time - t <= timedelta(minutes=10):
+                    recent.append(t)
+
+            recent.append(time)
+            fails[ip] = recent
+
+            if len(recent) == 3:
+                print("ALERT: brute force from", ip)
+                out.write(parts[0] + "," + ip + ",Brute force\n")
+
+        if status == "SUCCESS" and (time.hour < 7 or time.hour >= 21):
+            print("ALERT: unusual-hour login from", ip)
+            out.write(parts[0] + "," + ip + ",Unusual-hour login\n")
+
+out.close()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
